@@ -11,6 +11,7 @@ from functools import wraps
 
 import cv2
 import serial
+from dotenv import load_dotenv
 from flask import (
     Flask,
     Response,
@@ -29,6 +30,10 @@ from gcode_parser import extrair_metadados_gcode
 # =========================================================
 # CONFIGURACAO
 # =========================================================
+
+# Carrega as variaveis do arquivo .env (se existir). Valores ja definidos no
+# ambiente do sistema tem precedencia sobre os do arquivo.
+load_dotenv()
 
 app = Flask(__name__)
 

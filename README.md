@@ -69,6 +69,59 @@ Toda a configuração é feita por variáveis de ambiente (arquivo `.env`):
 | `CAMERA_INDEX` | `0` | Índice da webcam |
 | `FLASK_DEBUG` | `0` | Ativa o debugger apenas em desenvolvimento |
 
+### 🔑 Como configurar o login
+
+O login da interface é lido das variáveis `APP_USERNAME` e `APP_PASSWORD` de um
+arquivo `.env` na raiz do projeto. **Sem esse arquivo, o app usa `admin` / `admin`
+apenas para desenvolvimento** e exibe um aviso no console.
+
+Passo a passo:
+
+```bash
+# 1. Crie seu arquivo de configuracao a partir do modelo
+cp .env.example .env
+
+# 2. Gere uma chave de sessao aleatoria e copie o resultado
+python3 -c "import secrets; print(secrets.token_hex(32))"
+
+# 3. Edite o .env e preencha os valores (exemplo abaixo)
+nano .env
+```
+
+Conteúdo sugerido do `.env`:
+
+```dotenv
+SECRET_KEY=cole_aqui_a_chave_gerada_no_passo_2
+APP_USERNAME=admin
+APP_PASSWORD=uma_senha_forte_e_unica
+PRINTER_PORT=/dev/ttyUSB0
+PRINTER_BAUDRATE=115200
+CAMERA_INDEX=0
+FLASK_DEBUG=0
+```
+
+```bash
+# 4. Restringa o acesso ao arquivo (ele contem a senha)
+chmod 600 .env
+
+# 5. Reinicie a aplicacao para carregar as novas credenciais
+python app.py
+```
+
+Acesse http://localhost:5000 e entre com `APP_USERNAME` / `APP_PASSWORD`.
+
+> ⚠️ **Regras importantes**
+>
+> - As variáveis são lidas **na inicialização**: após alterar o `.env`, pare e
+>   reinicie o servidor.
+> - O `.env` está no `.gitignore` e **nunca deve ser enviado ao GitHub**. Se
+>   usar `systemd`, Docker ou outro deploy, forneça as variáveis pelo próprio
+>   mecanismo da ferramenta em vez de versionar o arquivo.
+> - Variáveis definidas no ambiente do sistema têm precedência sobre as do
+>   `.env` — útil para sobrescrever a senha sem editar arquivos.
+> - Troque sempre o `APP_PASSWORD` padrão antes de expor a aplicação na rede,
+>   e prefira uma senha longa e única.
+
 Em uma Raspberry Pi, o usuário precisa pertencer ao grupo `dialout` para
 acessar a serial:
 
