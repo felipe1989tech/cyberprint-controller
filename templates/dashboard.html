@@ -1,0 +1,46 @@
+<!-- templates/dashboard.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard - Impressoras 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-6">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6 text-center">Painel de Impressoras 3D</h1>
+
+    <!-- Barra Superior: Título e Botão de Precificação -->
+    <div class="flex flex-col sm:flex-row justify-between items-center mb-8 gap-4 border-b border-gray-800 pb-4">
+      <h1 class="text-3xl font-bold text-center sm:text-left">Calculadora</h1>
+      
+      <!-- Botão para a ferramenta de Precificação -->
+      <a href="{{ url_for('precificacao') }}" class="bg-orange-600 hover:bg-orange-700 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg transition flex items-center gap-2">
+        <span>📊</span> Precificação & Custos
+      </a>
+    </div>
+    <!-- Lista de impressoras -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      {% for printer in printers %}
+      <div class="bg-gray-800 rounded-lg p-4 shadow flex flex-col justify-between">
+        <div>
+          <h2 class="text-xl font-bold mb-2">{{ printer }}</h2>
+          <p class="text-sm text-gray-400">Porta: {{ printers[printer] }}</p>
+        </div>
+          <a href="{{ url_for('control', printer_name=printer) }}" class="mt-4 inline-block bg-green-600 hover:bg-green-700 px-4 py-2 rounded text-center font-semibold">Controlar</a>
+      </div>
+      {% endfor %}
+    </div>
+    <h3>Impressoras detectadas:</h3>
+    <ul>
+       {% for nome, dados in printers.items() %}
+           <li>{{ nome }} - Porta: {{ dados.porta }}</li>
+       {% endfor %}
+    </ul>
+    <!-- Logout -->
+    <div class="mt-10 text-center">
+      <a href="/logout" class="text-red-400 hover:underline">Sair</a>
+    </div>
+  </div>
+</body>
+</html>

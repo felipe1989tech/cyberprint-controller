@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Controle da Impressora - TechPrint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .btn-move {
+      @apply bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-lg shadow-lg transition-all active:scale-95 flex items-center justify-center text-xl;
+    }
+    .btn-z {
+      @apply bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-all active:scale-95 flex items-center justify-center;
+    }
+    .btn-home {
+      @apply bg-gray-700 hover:bg-gray-600 text-white font-bold py-4 rounded-full shadow-lg transition-all active:rotate-12 flex items-center justify-center text-2xl;
+    }
+    .joystick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-6 font-sans">
+  <div class="max-w-4xl mx-auto">
+    <header class="text-center mb-8">
+      <h1 class="text-3xl font-extrabold text-blue-500">CyberPrint</h1>
+      <p class="text-gray-400">Painel de Controle: {{ printer_name }}</p>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="fixed top-5 right-5 z-50 space-y-2 max-w-sm">
+          {% for category, message in messages %}
+            <div class="p-4 rounded-xl shadow-2xl text-white font-medium flex items-center gap-3 border transition-all animate-bounce
+              {% if category == 'success' %} bg-green-600 border-green-500 {% else %} bg-red-600 border-red-500 {% endif %}">
+              <span>{% if category == 'success' %}✅{% else %}❌{% endif %}</span>
+              <div>{{ message }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <!-- Upload de GCODE -->
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl mb-8">
+      <h3 class="text-sm font-semibold text-gray-400 mb-3 uppercase tracking-wider">📤 Enviar arquivo para o Cartão SD</h3>
+  
+      <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data" class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <input type="file" name="file" accept=".gcode" required class="p-3 bg-gray-900 text-gray-300 rounded-xl border border-gray-700 w-full md:w-auto focus:ring-2 focus:ring-blue-500">
+    
+        <button type="submit" id="btnSubmitUpload" class="bg-blue-600 hover:bg-blue-700 active:scale-95 px-6 py-3 rounded-xl font-bold tracking-wide transition shadow-lg flex items-center justify-center gap-2 min-w-[180px]">
+          <span id="btnIcon">📤</span>
+          <span id="btnText">Enviar GCODE</span>
+        </button>
+      </form>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8">
+      
+      <!-- Lado Esquerdo: Joystick de Movimentação -->
+      <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl border border-gray-700">
+        <h2 class="text-xl font-semibold mb-6 flex items-center gap-2">
+          <span class="text-blue-500">🎮</span> Eixos X/Y
+        </h2>
+        
+        <div class="joystick-grid">
+          <!-- Linha 1 -->
+          <div></div>
+          <form action="{{ url_for('move', printer_name=printer_name) }}" method="POST">
+            <input type="hidden" name="axis" value="Y">
+            <input type="hidden" name="distance" value="10">
+            <button type="submit" class="btn-move w-full py-4 text-2xl font-bold bg-blue-600 hover:bg-blue-700 rounded transition" title="Y+10">▲</button>
+          </form>
+          <div></div>
+
+          <!-- Linha 2 -->
+          <form action="{{ url_for('move', printer_name=printer_name) }}" method="POST">
+            <input type="hidden" name="axis" value="X">
+            <input type="hidden" name="distance" value="-10">
+            <button type="submit" class="btn-move w-full py-4 text-2xl font-bold bg-blue-600 hover:bg-blue-700 rounded transition" title="X-10">◀</button>
+          </form>
+          
+          <form action="{{ url_for('comando', printer_name=printer_name) }}" method="POST">
+            <button name="command" value="G28" class="btn-move w-full py-4 text-2xl font-bold bg-blue-600 hover:bg-blue-700 rounded transition" title="Home Todos os Eixos">🏠</button>
+          </form>
+
+          <form action="{{ url_for('move', printer_name=printer_name) }}" method="POST">
+            <input type="hidden" name="axis" value="X">
+            <input type="hidden" name="distance" value="10">
+            <button type="submit" class="btn-move w-full py-4 text-2xl font-bold bg-blue-600 hover:bg-blue-700 rounded transition" title="X+10">▶</button>
+          </form>
+
+          <!-- Linha 3 -->
+          <div></div>
+          <form action="{{ url_for('move', printer_name=printer_name) }}" method="POST">
+            <input type="hidden" name="axis" value="Y">
+            <input type="hidden" name="distance" value="-10">
+            <button type="submit" class="btn-move w-full py-4 text-2xl font-bold bg-blue-600 hover:bg-blue-700 rounded transition" title="Y-10">▼</button>
+          </form>
+          <div></div>
+        </div>
+
+        <!-- Controle Eixo Z abaixo do Joystick -->
+        <div class="mt-10 pt-6 border-t border-gray-700">
+          <h3 class="text-center text-gray-400 mb-4 uppercase tracking-widest text-xs font-bold">Eixo Z (Altura)</h3>
+          <div class="flex justify-center gap-6">
+            <form action="{{ url_for('move', printer_name=printer_name) }}" method="POST">
+              <input type="hidden" name="axis" value="Z">
+              <input type="hidden" name="distance" value="10">
+              <button type="submit" class="btn-z w-full py-4 text-2xl font-bold bg-emerald-600 hover:bg-emerald-700 rounded flex items-center justify-center gap-2 transition">
+                <span class="text-sm">Subir</span> ▲
+              </button>
+            </form>
+            <form action="{{ url_for('move', printer_name=printer_name) }}" method="POST">
+              <input type="hidden" name="axis" value="Z">
+              <input type="hidden" name="distance" value="-10">
+              <button type="submit" class="btn-z w-full py-4 text-2xl font-bold bg-emerald-600 hover:bg-emerald-700 rounded flex items-center justify-center gap-2 transition">
+                <span class="text-sm">Descer</span> ▼
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lado Direito: Status e Aquecimento -->
+      <div class="space-y-6">
+        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+            <h2 class="text-xl font-semibold mb-4 text-blue-400">📊 Status da Impressão</h2>
+            <div class="space-y-4">
+              <div class="w-full bg-gray-900 rounded-full h-4 border border-gray-700 overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 h-4 rounded-full transition-all duration-500 ease-out"
+                     style="width: {{ printer.progresso }}%;"></div>
+                </div>
+                <div class="flex justify-between items-center text-sm font-mono bg-gray-900 p-3 rounded-xl border border-gray-700">
+                  <span class="text-gray-400">Progresso:</span>
+                  <span class="text-xl font-bold text-blue-400">{{ printer.progresso }}%</span>
+                </div>
+                <div class="text-xs text-center text-gray-500 italic">
+                  Status do Marlin: <span class="text-gray-400 not-italic font-semibold">{{ printer.status }}</span>
+                </div>
+                <form action="{{ url_for('parar_impressao', printer_name=printer_name) }}" method="POST" 
+                      onsubmit="return confirm('ATENÇÃO: Você tem certeza que deseja ABORTAR a impressão atual imediatamente? Nozzle e Mesa serão desligados.');">
+                  <button type="submit" class="w-full bg-red-600 hover:bg-red-700 active:scale-95 text-white p-4 rounded-xl font-black text-center tracking-wider uppercase shadow-lg border border-red-500 transition flex items-center justify-center gap-2">
+                    🛑 Abortar Impressão
+                  </button>
+                </form>
+              </div>
+            </div>
+
+
+        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+          <h2 class="text-xl font-semibold mb-4 text-orange-400">🌡️ Temperaturas</h2>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-gray-900 p-4 rounded-xl text-center border border-gray-700">
+              <span class="text-xs text-gray-500 block mb-1">HOTEND</span>
+              <span class="text-2xl font-mono text-orange-500">{{ printer.temperature.hotend }}°</span>
+            </div>
+            <div class="bg-gray-900 p-4 rounded-xl text-center border border-gray-700">
+              <span class="text-xs text-gray-500 block mb-1">MESA</span>
+              <span class="text-2xl font-mono text-blue-400">{{ printer.temperature.bed }}°</span>
+            </div>
+          </div>
+          
+          <div class="mt-6 space-y-3">
+            <form action="{{ url_for('aquecer', printer_name=printer_name) }}" method="POST">
+              <input type="hidden" name="material" value="pla">
+              <button type="submit"
+                {% if printer.status == "Imprimindo do SD" %} 
+                  disabled 
+                  class="w-full bg-gray-700 text-gray-500 cursor-not-allowed p-3 rounded-xl font-bold border border-gray-600"
+                {% else %} 
+                  class="w-full bg-orange-600 hover:bg-orange-700 text-white p-3 rounded-xl font-bold transition active:scale-95 shadow-lg"
+                {% endif %}>
+                PREPARAR PLA
+              </button>
+            </form>
+            <form action="{{ url_for('aquecer', printer_name=printer_name) }}" method="POST">
+              <input type="hidden" name="material" value="abs">
+              <button type="submit" 
+                {% if printer.status == "Imprimindo do SD" %} 
+                  disabled 
+                  class="w-full bg-gray-700 text-gray-500 cursor-not-allowed p-3 rounded-xl font-bold border border-gray-600"
+                {% else %} 
+                  class="w-full bg-orange-600 hover:bg-orange-700 text-white p-3 rounded-xl font-bold transition active:scale-95 shadow-lg"
+                {% endif %}>
+                PREPARAR PLA
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+          <h2 class="text-xl font-semibold mb-4 text-green-400">📂 Cartão SD</h2>
+          <form action="{{ url_for('sd_imprimir', printer_name=printer_name, arquivo='placeholder') }}" method="POST" id="printForm" class="space-y-4">
+            <select id="arquivoSelect" class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="">Selecione o G-code...</option>
+              {% for arquivo in arquivos_sd %}
+                <option value="{{ arquivo }}">{{ arquivo }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" onclick="updateAction(event)" class="w-full bg-green-600 hover:bg-green-700 p-3 rounded-xl font-bold flex items-center justify-center gap-2">
+              🚀 Iniciar Impressão
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 text-center">
+      <a href="{{ url_for('dashboard') }}" class="text-gray-500 hover:text-white transition">← Voltar ao Dashboard</a>
+    </div>
+  </div>
+
+  <script>
+    function updateAction(event) {
+      const select = document.getElementById('arquivoSelect');
+      const form = document.getElementById('printForm');
+      if (!select.value) {
+        alert("Selecione um arquivo primeiro!");
+        event.preventDefault();
+        return;
+      }
+      const baseUrl = "{{ url_for('sd_imprimir', printer_name=printer_name, arquivo='FILE_NAME') }}";
+      form.action = baseUrl.replace('FILE_NAME', select.value);
+    }
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+        const btn = document.getElementById('btnSubmitUpload');
+        const btnText = document.getElementById('btnText');
+        const btnIcon = document.getElementById('btnIcon');
+    
+        // 1. Desabilita o botão para evitar que você clique duas vezes sem querer
+        btn.disabled = true;
+        btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+        btn.classList.add('bg-gray-600', 'cursor-not-allowed');
+    
+        // 2. Altera o texto para dar o feedback visual de progresso
+        btnText.innerText = "Gravando no SD...";
+    
+        // 3. Substitui o emoji por um ícone de carregamento (Spinner giratório animado em Tailwind)
+        btnIcon.innerHTML = `
+            <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+        `;
+    });
+  </script>
+     <!-- Webcam -->
+     <div class="mt-10 bg-gray-800 p-6 rounded-lg shadow text-center">
+       <h2 class="text-xl font-semibold mb-4">Webcam da Impressora</h2>
+       <img src="{{ url_for('video', printer_name=printer_name) }}" alt="Webcam" class="mx-auto rounded-lg shadow-lg max-w-full">
+     </div>
+
+    <!-- Voltar -->
+    <div class="mt-6 text-center">
+      <a href="{{ url_for('dashboard') }}" class="text-blue-400 hover:underline">← Voltar ao Dashboard</a>
+    </div>
+  </div>
+
+</body>
+</html>

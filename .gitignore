@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Ambientes virtuais
+venv/
+.venv/
+env/
+ENV/
+
+# Variaveis de ambiente e segredos (NUNCA versionar)
+.env
+.env.*
+!.env.example
+
+# Uploads e arquivos gerados em tempo de execucao
+uploads/*
+!uploads/.gitkeep
+
+# Backups e arquivos temporarios
+*.save
+*.bak
+*.tmp
+*.swp
+.DS_Store
+
+# Testes / cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDEs
+.vscode/
+.idea/
