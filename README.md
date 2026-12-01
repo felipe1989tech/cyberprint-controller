@@ -42,7 +42,7 @@ barramento USB fique preso, previne quedas de buffer e eliminate o *stuttering*
 ## 🚀 Instalação
 
 ```bash
-git clone https://github.com/<seu-usuario>/cyberprint-controller.git
+git clone https://github.com/felipe1989tech/cyberprint-controller.git
 cd cyberprint-controller
 
 python3 -m venv venv
